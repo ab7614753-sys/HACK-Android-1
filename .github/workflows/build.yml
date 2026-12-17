@@ -43,9 +43,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: |
-            .buildozer
+            .build-source/.buildozer
             ~/.buildozer
-          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec.md') }}
           restore-keys: |
             buildozer-${{ runner.os }}-
 
@@ -76,7 +76,40 @@ jobs:
           print("Buildozer will select stable Android build-tools only.")
           PY
 
+      - name: Prepare temporary build folder
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from textwrap import dedent
+          import shutil
+
+          root = Path.cwd()
+          build = root / ".build-source"
+          build.mkdir(exist_ok=True)
+
+          main_text = (root / "main.py").read_text(encoding="utf-8-sig")
+          spec_text = (root / "buildozer.spec.md").read_text(encoding="utf-8-sig")
+
+          (build / "main.py").write_text(dedent(main_text).lstrip(), encoding="utf-8")
+          (build / "buildozer.spec").write_text(dedent(spec_text).lstrip(), encoding="utf-8")
+
+          allowed = {".py", ".png", ".jpg", ".jpeg", ".kv", ".atlas"}
+          excluded_dirs = {".git", ".github", ".buildozer", ".build-source", "bin", ".venv", "__pycache__", "node_modules"}
+
+          for item in root.iterdir():
+              if item.name in {"main.py", "buildozer.spec.md"}:
+                  continue
+              if item.is_file() and item.suffix.lower() in allowed:
+                  shutil.copy2(item, build / item.name)
+              elif item.is_dir() and item.name not in excluded_dirs:
+                  shutil.copytree(item, build / item.name, dirs_exist_ok=True)
+
+          compile((build / "main.py").read_text(encoding="utf-8"), "main.py", "exec")
+          print("Prepared a temporary build copy. Original main.py and buildozer.spec.md were not changed.")
+          PY
+
       - name: Build APK
+        working-directory: .build-source
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           buildozer -v android debug
@@ -85,6 +118,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: HACK-Android-APK
-          path: bin/*.apk
+          path: .build-source/bin/*.apk
           if-no-files-found: error
           retention-days: 7
