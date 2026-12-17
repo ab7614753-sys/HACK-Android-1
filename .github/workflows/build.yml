@@ -55,6 +55,28 @@ jobs:
           python -m pip install --user buildozer==1.6.0 setuptools "cython==0.29.34"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      - name: Prefer stable Android build-tools
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          path = Path(android.__file__)
+          source = path.read_text()
+          old = """            version = package_name.split(';')[1]
+
+                      build_tools_versions.append(parse(version))"""
+          new = """            version = package_name.split(';')[1]
+                      parsed_version = parse(version)
+                      if parsed_version.is_prerelease:
+                          continue
+                      build_tools_versions.append(parsed_version)"""
+          if old not in source:
+              raise SystemExit("Could not locate Buildozer build-tools parser")
+          path.write_text(source.replace(old, new, 1))
+          print("Buildozer will select stable Android build-tools only.")
+          PY
+
       - name: Build APK
         run: |
           export PATH="$HOME/.local/bin:$PATH"
