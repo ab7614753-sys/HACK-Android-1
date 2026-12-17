@@ -57,7 +57,9 @@ jobs:
           python -m pip install buildozer==1.6.0 setuptools "cython==0.29.34"
 
       - name: Build APK
-        run: yes | .venv/bin/buildozer -v android debug
+        run: |
+          export PATH="$PWD/.venv/bin:$PATH"
+          .venv/bin/buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
