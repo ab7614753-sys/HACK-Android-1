@@ -92,8 +92,8 @@ jobs:
 
           (build / "main.py").write_text(dedent(main_text).lstrip(), encoding="utf-8")
           normalized_spec = dedent(spec_text).lstrip()
-          normalized_spec += "\\n\\n# CI-only setting: automatically accept Android SDK package licenses.\\n"
-          normalized_spec += "android.accept_sdk_license = True\\n"
+          normalized_spec += "\n\n# CI-only setting: automatically accept Android SDK package licenses.\n"
+          normalized_spec += "android.accept_sdk_license = True\n"
           (build / "buildozer.spec").write_text(normalized_spec, encoding="utf-8")
 
           allowed = {".py", ".png", ".jpg", ".jpeg", ".kv", ".atlas"}
