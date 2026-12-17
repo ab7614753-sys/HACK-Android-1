@@ -63,14 +63,13 @@ jobs:
 
           path = Path(android.__file__)
           source = path.read_text()
-          old = """            version = package_name.split(';')[1]
-
-                      build_tools_versions.append(parse(version))"""
-          new = """            version = package_name.split(';')[1]
-                      parsed_version = parse(version)
-                      if parsed_version.is_prerelease:
-                          continue
-                      build_tools_versions.append(parsed_version)"""
+          old = "            build_tools_versions.append(parse(version))"
+          new = (
+              "            parsed_version = parse(version)\n"
+              "            if parsed_version.is_prerelease:\n"
+              "                continue\n"
+              "            build_tools_versions.append(parsed_version)"
+          )
           if old not in source:
               raise SystemExit("Could not locate Buildozer build-tools parser")
           path.write_text(source.replace(old, new, 1))
